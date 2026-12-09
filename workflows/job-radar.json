@@ -1,0 +1,1421 @@
+{
+  "name": "Job Radar",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        96
+      ],
+      "id": "afde6f3c-35fe-4d19-8cc3-fe0e7718a274",
+      "name": "Manual Trigger"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"boards\": [\n    { \"source\": \"ashby\", \n      \"board\": \"n8n\" \n    },\n    { \"source\": \"greenhouse\", \n      \"board\": \"monzo\" \n    },\n    { \"source\": \"greenhouse\", \n      \"board\": \"wheely\" \n    },\n    { \"source\": \"greenhouse\", \n      \"board\": \"celonis\" \n    },\n    { \"source\": \"lever\", \n      \"board\": \"palantir\" \n    },\n    { \"source\": \"lever\", \n      \"board\": \"spotify\" \n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -32,
+        144
+      ],
+      "id": "2fc60e9d-9632-4f56-8d1b-f3fbe66b2cdd",
+      "name": "Board List",
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": " boards",
+        "include": "=",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        192,
+        144
+      ],
+      "id": "d45e897a-fb94-442a-95ca-acfe2fef5da5",
+      "name": "Split Boards"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.boards.source }}",
+                    "rightValue": "ashby",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "99817ae0-bc7e-4748-9d26-4f9c0f4650e7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ashby"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "9b041b05-6da9-4917-8a8c-c60724245c5c",
+                    "leftValue": "={{ $json.boards.source }}",
+                    "rightValue": "greenhouse",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "greenhouse"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "920a2220-7235-4bbc-806a-e905b7ae9348",
+                    "leftValue": "={{ $json.boards.source }}",
+                    "rightValue": "lever",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "lever"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        416,
+        128
+      ],
+      "id": "5e388d73-08fc-4354-8e0e-73de761e05d3",
+      "name": "Route by ATS"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.ashbyhq.com/posting-api/job-board/' + $json.boards.board }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": []
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        640,
+        -224
+      ],
+      "id": "aca17ed5-7acb-414e-a778-bc8d7b1c2955",
+      "name": "Fetch Ashby",
+      "executeOnce": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "jobs",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        -224
+      ],
+      "id": "b3cdc3cf-d1ce-45f9-98b0-b9bd4b283c62",
+      "name": "Split Ashby Jobs"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "819582bd-dbe2-4511-9d75-bfcba25f191c",
+              "name": "job_id",
+              "value": "={{ $json.jobs.id }}",
+              "type": "string"
+            },
+            {
+              "id": "eab2b57f-ab03-4345-8c78-8651466272a3",
+              "name": "dedup_key",
+              "value": "={{ $('Split Boards').item.json.boards.source }}:{{ $('Split Boards').item.json.boards.board }}:{{ $json.jobs.id }}",
+              "type": "string"
+            },
+            {
+              "id": "9022b81d-7e9b-40d6-9580-f6fb3bd6e801",
+              "name": "company",
+              "value": "={{ $('Split Boards').item.json.boards.source }}",
+              "type": "string"
+            },
+            {
+              "id": "2eddf561-2c70-487f-913a-df7c1125927e",
+              "name": "title",
+              "value": "={{ $json.jobs.title }}",
+              "type": "string"
+            },
+            {
+              "id": "61b15645-a9e0-45be-8fef-da896b3afeba",
+              "name": "remote",
+              "value": "={{ $json.jobs.workplaceType }}",
+              "type": "string"
+            },
+            {
+              "id": "707aea74-28bb-4fc8-8f06-df912dc77462",
+              "name": "url",
+              "value": "={{ $json.jobs.jobUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "8ef1b2bb-fe9c-4d85-88a8-a94a8977da26",
+              "name": "description",
+              "value": "={{ $json.jobs.descriptionPlain }}",
+              "type": "string"
+            },
+            {
+              "id": "b9d4755a-1285-403c-9c38-5901db66bb32",
+              "name": "published_at",
+              "value": "={{ $json.jobs.publishedAt }}",
+              "type": "string"
+            },
+            {
+              "id": "340a5167-35d5-45c3-818f-88a42a046a0b",
+              "name": "location",
+              "value": "={{[$json.jobs.location, ...($json.jobs.secondaryLocations ?? []).map(x => x.location)].join(', ')}}",
+              "type": "string"
+            },
+            {
+              "id": "0f0fa355-dadd-4234-8043-609bb9c4cb7f",
+              "name": "source",
+              "value": "={{ $('Split Boards').item.json.boards.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1088,
+        -224
+      ],
+      "id": "53b66464-0ecd-4088-b507-fe313955e9d8",
+      "name": "Normalize Ashby"
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://boards-api.greenhouse.io/v1/boards/' + $json.boards.board + '/jobs' }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "content",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        640,
+        176
+      ],
+      "id": "23e3b781-7c1e-4fa2-83ea-1767a874af6c",
+      "name": "Fetch Greenhouse",
+      "executeOnce": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "jobs",
+        "include": "allOtherFields",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        864,
+        384
+      ],
+      "id": "67b1d7af-bb5f-4f40-8cb7-c52805799d4b",
+      "name": "Split Greenhouse Jobs"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "819582bd-dbe2-4511-9d75-bfcba25f191c",
+              "name": "job_id",
+              "value": "={{ $json.jobs.id }}",
+              "type": "string"
+            },
+            {
+              "id": "eab2b57f-ab03-4345-8c78-8651466272a3",
+              "name": "dedup_key",
+              "value": "={{ $('Split Boards').item.json.boards.source }}:{{ $('Split Boards').item.json.boards.board }}:{{ $json.jobs.id }}",
+              "type": "string"
+            },
+            {
+              "id": "9022b81d-7e9b-40d6-9580-f6fb3bd6e801",
+              "name": "company",
+              "value": "={{ $('Split Boards').item.json.boards.board }}",
+              "type": "string"
+            },
+            {
+              "id": "2eddf561-2c70-487f-913a-df7c1125927e",
+              "name": "title",
+              "value": "={{ $json.jobs.title }}",
+              "type": "string"
+            },
+            {
+              "id": "61b15645-a9e0-45be-8fef-da896b3afeba",
+              "name": "=remote",
+              "value": "={{ $json.jobs.location.name.toLowerCase().includes('remote') }}",
+              "type": "string"
+            },
+            {
+              "id": "707aea74-28bb-4fc8-8f06-df912dc77462",
+              "name": "url",
+              "value": "={{ $json.jobs.absolute_url }}",
+              "type": "string"
+            },
+            {
+              "id": "8ef1b2bb-fe9c-4d85-88a8-a94a8977da26",
+              "name": "description",
+              "value": "={{ ($json.jobs.content ?? \"\").replace(/&lt;/g, \"<\").replace(/&gt;/g, \">\").replace(/&quot;/g, '\"').replace(/&amp;/g, \"&\").removeTags() }}",
+              "type": "string"
+            },
+            {
+              "id": "b9d4755a-1285-403c-9c38-5901db66bb32",
+              "name": "published_at",
+              "value": "={{ $json.jobs.first_published }}",
+              "type": "string"
+            },
+            {
+              "id": "340a5167-35d5-45c3-818f-88a42a046a0b",
+              "name": "location",
+              "value": "={{ $json.jobs.location.name }}",
+              "type": "string"
+            },
+            {
+              "id": "0f0fa355-dadd-4234-8043-609bb9c4cb7f",
+              "name": "source",
+              "value": "={{ $('Split Boards').item.json.boards.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1088,
+        384
+      ],
+      "id": "a992fbcb-0594-4e9b-86d5-298b6d38ad20",
+      "name": "Normalize Greenhouse"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1312,
+        96
+      ],
+      "id": "f63f07f6-281c-4220-baf6-c45e54933050",
+      "name": "Combine Sources"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "6c9d9cca-1076-4673-99f7-271c800ead3b",
+              "leftValue": "={{ [\"engineer\", \"developer\", \"custom development\"].some(w => $json.title.toLowerCase().includes(w.toLowerCase())) && ![\"manager\",\"head of\",\"sales\"].some(w => $json.title.toLowerCase().includes(w.toLowerCase()))}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "72ab1ea9-3253-415d-a108-6ffde6f6eb1b",
+              "leftValue": "={{[\"germany\", \"berlin\", \"munich\", \"hamburg\",\"netherlands\", \"amsterdam\", \"rotterdam\",\"united kingdom\", \"london\", \"colchester\",\"ireland\", \"dublin\",\"denmark\", \"copenhagen\",\"france\", \"paris\",\"spain\", \"barcelona\", \"madrid\",\"canada\", \"toronto\", \"vancouver\",\"australia\", \"sydney\", \"melbourne\",\"dubai\", \"singapore\",\"remote - european union\"].some(w => $json.location.toLowerCase().includes(w.toLowerCase()))}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1536,
+        112
+      ],
+      "id": "1cf3fa9e-8067-4b99-ae95-747f71a4d93d",
+      "name": "Filter Title + Location"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8434d53c-9792-41a9-9623-71c2022e452c",
+              "name": "sponsorship_signal",
+              "value": "={{ (() => { const d = ($json.description || \"\").toLowerCase(); return [\"unable to sponsor\", \"not able to sponsor\", \"cannot sponsor\", \"does not sponsor\", \"no visa sponsorship\", \"right to work in europe\", \"without requiring visa sponsorship\"].some(w => d.includes(w)) ? \"no\" : [\"sponsor visa\", \"visa sponsorship\"].some(w => d.includes(w)) ? \"yes\" : \"maybe\"; })() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1760,
+        112
+      ],
+      "id": "a7b9e661-e633-4b6e-96a3-c301af637c7a",
+      "name": "Sponsorship Signal"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2059174542,
+          "mode": "list",
+          "cachedResultName": "Radar"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -32,
+        848
+      ],
+      "id": "a68dcc6c-3455-44c3-8c3e-9c9847673185",
+      "name": "Read Radar Sheet",
+      "credentials": {
+        "googleApi": {
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "dedup_key",
+        "joinMode": "keepNonMatches",
+        "outputDataFrom": "input1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2208,
+        656
+      ],
+      "id": "6c2bd546-42cc-4aed-9c86-523883d402db",
+      "name": "Keep New Jobs",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "768a130f-4c2f-4315-8024-52d4f1d184cf",
+              "name": "=description",
+              "value": "={{ $json.description ? $json.description.slice(0,500) : \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "869b9c78-e2d8-455b-8087-7812bd36f776",
+              "name": "first_seen",
+              "value": "={{$now.toUTC().toString()}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2656,
+        560
+      ],
+      "id": "0a0754a1-c7e6-42a1-9fea-ce6b9010efa2",
+      "name": "Prepare Row"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2059174542,
+          "mode": "list",
+          "cachedResultName": "Radar"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dedup_key": "={{ $json.dedup_key }}",
+            "company": "={{ $json.company }}",
+            "source": "={{ $json.source }}",
+            "job_id": "={{ $json.job_id }}",
+            "title": "={{ $json.title }}",
+            "location": "={{ $json.location }}",
+            "remote": "={{ $json.remote }}",
+            "url": "={{ $json.url }}",
+            "published_at": "={{ $json.published_at }}",
+            "description": "={{ $json.description }}",
+            "sponsorship_signal": "={{ $json.sponsorship_signal }}",
+            "first_seen": "={{ $json.first_seen }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "dedup_key",
+              "displayName": "dedup_key",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "job_id",
+              "displayName": "job_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "remote",
+              "displayName": "remote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "published_at",
+              "displayName": "published_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "sponsorship_signal",
+              "displayName": "sponsorship_signal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "first_seen",
+              "displayName": "first_seen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2880,
+        560
+      ],
+      "id": "dc5a8694-c703-46bf-a3c6-2e52f0633007",
+      "name": "Append to Radar",
+      "credentials": {
+        "googleApi": {
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ 'https://api.lever.co/v0/postings/' + $json.boards.board}}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mode",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        640,
+        608
+      ],
+      "id": "b9a07d26-7686-4273-ab08-c83e55b9af7e",
+      "name": "Fetch Lever",
+      "executeOnce": false,
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "819582bd-dbe2-4511-9d75-bfcba25f191c",
+              "name": "job_id",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "eab2b57f-ab03-4345-8c78-8651466272a3",
+              "name": "dedup_key",
+              "value": "={{ $('Split Boards').item.json.boards.source }}:{{ $('Split Boards').item.json.boards.board }}:{{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "9022b81d-7e9b-40d6-9580-f6fb3bd6e801",
+              "name": "company",
+              "value": "={{ $('Split Boards').item.json.boards.board }}",
+              "type": "string"
+            },
+            {
+              "id": "2eddf561-2c70-487f-913a-df7c1125927e",
+              "name": "title",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "61b15645-a9e0-45be-8fef-da896b3afeba",
+              "name": "=remote",
+              "value": "={{ $json.workplaceType.includes(\"remote\") ? true: false }}",
+              "type": "boolean"
+            },
+            {
+              "id": "707aea74-28bb-4fc8-8f06-df912dc77462",
+              "name": "url",
+              "value": "={{ $json.hostedUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "8ef1b2bb-fe9c-4d85-88a8-a94a8977da26",
+              "name": "description",
+              "value": "={{ $json.descriptionBodyPlain }}",
+              "type": "string"
+            },
+            {
+              "id": "b9d4755a-1285-403c-9c38-5901db66bb32",
+              "name": "published_at",
+              "value": "={{ DateTime.fromMillis($json.createdAt) }}",
+              "type": "string"
+            },
+            {
+              "id": "340a5167-35d5-45c3-818f-88a42a046a0b",
+              "name": "=location",
+              "value": "={{ $json.categories.location }}",
+              "type": "string"
+            },
+            {
+              "id": "0f0fa355-dadd-4234-8043-609bb9c4cb7f",
+              "name": "source",
+              "value": "={{ $('Split Boards').item.json.boards.source }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        864,
+        576
+      ],
+      "id": "b6d45d18-ab36-4e56-81c9-1b3efe1211ea",
+      "name": "Normalize Lever"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "dedup_key",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1984,
+        112
+      ],
+      "id": "eaa6f283-080c-49fa-b67e-bd1ef364add3",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        864,
+        80
+      ],
+      "id": "1f433d4f-952c-4add-97b8-df130dbabb1b",
+      "name": "Merge Error"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2340fdff-3e7f-476c-b5e1-032ae786e4b6",
+              "name": "failed_at",
+              "value": "={{$now.toUTC().toString()}}",
+              "type": "string"
+            },
+            {
+              "id": "a0b000eb-0a71-4a62-9ac9-6a3091bfe171",
+              "name": "source",
+              "value": "={{ $json.boards.source }}",
+              "type": "string"
+            },
+            {
+              "id": "0b069b19-7df8-4ed1-a40c-016d1bf51eee",
+              "name": "board",
+              "value": "={{ $json.boards.board }}",
+              "type": "string"
+            },
+            {
+              "id": "18829b78-63ef-4b28-a16b-759beb5119e2",
+              "name": "status",
+              "value": "={{ $json.error.status ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "3cbea342-669f-4432-bae8-342a9fa2e570",
+              "name": "message",
+              "value": "={{ $json.details?.description ?? $json.error?.message ?? \"\" }}",
+              "type": "string"
+            },
+            {
+              "id": "42fdac71-4752-47da-8e3e-c7bd29a75b95",
+              "name": "execution_id",
+              "value": "={{ $execution.id }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1088,
+        -16
+      ],
+      "id": "cac89242-392f-43ae-b1f8-d63f1fb6aaa4",
+      "name": "Prepare Error Row"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 75884865,
+          "mode": "list",
+          "cachedResultName": "Error"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "source": "={{ $json.source }}",
+            "failed_at": "={{ $json.failed_at }}",
+            "board": "={{ $json.board }}",
+            "status": "={{ $json.status }}",
+            "message": "={{ $json.message }}",
+            "execution_id": "={{ $json.execution_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "failed_at",
+              "displayName": "failed_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "board",
+              "displayName": "board",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "execution_id",
+              "displayName": "execution_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1312,
+        336
+      ],
+      "id": "80a8ea14-1028-499b-a1f6-8a2eb6c87d0b",
+      "name": "Append to Errors",
+      "credentials": {
+        "googleApi": {
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ \"Job Radar: \" + ($json.jobs ?? []).filter(j => j.dedup_key).length + \" new job\" + (($json.jobs ?? []).filter(j => j.dedup_key).length === 1 ? \"\" : \"s\") }}",
+        "emailFormat": "text",
+        "text": "={{ ($json.jobs ?? []).filter(j => j.dedup_key).length === 0\n  ? \"Run OK. No new jobs today.\"\n  : ($json.jobs ?? []).filter(j => j.dedup_key).map(j => `${j.title} @ ${j.company} (${j.location}) [${j.sponsorship_signal}]\\n${j.url}`).join(\"\\n\\n\") }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2656,
+        752
+      ],
+      "id": "9f404a1b-8769-4f42-be15-65aca4be33f0",
+      "name": "Send an Email",
+      "webhookId": "096063d3-ae85-4ae3-900b-aae681e2b526",
+      "credentials": {
+        "smtp": {
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "=jobs",
+        "include": "specifiedFields",
+        "fieldsToInclude": "title, company, url, location, sponsorship_signal, dedup_key",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2432,
+        752
+      ],
+      "id": "ee640b09-ad3d-42ab-aeeb-752b56b8ed71",
+      "name": "Aggregate",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -256,
+        864
+      ],
+      "id": "95c071d7-ad89-4052-9127-7904a09de3e2",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "70c6d353-ec0d-49f9-ab0a-b49af4e7c6d5",
+              "leftValue": "={{ $json.dedup_key }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        2432,
+        560
+      ],
+      "id": "5caac0db-27a6-4387-b833-8fd5673ea00b",
+      "name": "Has Job"
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Board List",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Radar Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Board List": {
+      "main": [
+        [
+          {
+            "node": "Split Boards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Boards": {
+      "main": [
+        [
+          {
+            "node": "Route by ATS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by ATS": {
+      "main": [
+        [
+          {
+            "node": "Fetch Ashby",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Greenhouse",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Lever",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Ashby": {
+      "main": [
+        [
+          {
+            "node": "Split Ashby Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Ashby Jobs": {
+      "main": [
+        [
+          {
+            "node": "Normalize Ashby",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Ashby": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Greenhouse": {
+      "main": [
+        [
+          {
+            "node": "Split Greenhouse Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Error",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Split Greenhouse Jobs": {
+      "main": [
+        [
+          {
+            "node": "Normalize Greenhouse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Greenhouse": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Combine Sources": {
+      "main": [
+        [
+          {
+            "node": "Filter Title + Location",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Title + Location": {
+      "main": [
+        [
+          {
+            "node": "Sponsorship Signal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sponsorship Signal": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Radar Sheet": {
+      "main": [
+        [
+          {
+            "node": "Keep New Jobs",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Keep New Jobs": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Has Job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Row": {
+      "main": [
+        [
+          {
+            "node": "Append to Radar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Lever": {
+      "main": [
+        [
+          {
+            "node": "Normalize Lever",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge Error",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Normalize Lever": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Keep New Jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Error": {
+      "main": [
+        [
+          {
+            "node": "Prepare Error Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Error Row": {
+      "main": [
+        [
+          {
+            "node": "Append to Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Board List",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read Radar Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Job": {
+      "main": [
+        [
+          {
+            "node": "Prepare Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "timezone": "Asia/Manila"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "tags": [],
+  "nodeGroups": [],
+  "active": false
+}

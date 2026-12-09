@@ -1,0 +1,66 @@
+{
+  "name": "Job Radar: Error Alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "403c6149-58cf-4eab-9df1-9c90e5958f37",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "fromEmail": "you@example.com",
+        "toEmail": "you@example.com",
+        "subject": "={{ `⚠ ${$json.workflow?.name ?? \"Workflow\"} FAILED at ${$json.execution?.lastNodeExecuted ?? \"unknown node\"}` }}",
+        "emailFormat": "text",
+        "text": "={{ (() => {\n  const ex = $json.execution ?? {};\n  return [\n    `Workflow: ${$json.workflow?.name ?? \"unknown\"}`,\n    `Failed node: ${ex.lastNodeExecuted ?? \"unknown\"}`,\n    `Error: ${ex.error?.message ?? \"no message\"}`,\n    `Mode: ${ex.mode ?? \"unknown\"}`,\n    `When: ${$now.setZone(\"Asia/Manila\").toFormat(\"yyyy-LL-dd HH:mm\")} Manila`,\n    ex.url ? `Open execution: ${ex.url}` : \"Execution wasn't saved, so there's no link.\",\n    \"\",\n    \"No jobs were written this run. The next scheduled run will retry; if it fails again, fix the node above.\"\n  ].join(\"\\n\");\n})() }}",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "b254a898-825d-4fae-b0d4-349083926765",
+      "name": "Send Failure Alert",
+      "webhookId": "836cee8c-087c-408f-9cb7-c729f91a0ed3",
+      "credentials": {
+        "smtp": {
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send Failure Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "pinData": {},
+  "tags": [],
+  "nodeGroups": [],
+  "active": false
+}

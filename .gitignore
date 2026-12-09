@@ -1,0 +1,16 @@
+# Secrets and local config
+.env
+.env.*
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+
+# Raw n8n exports: only scrubbed copies in workflows/ belong here
+*.raw.json
+Job_Radar*.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
